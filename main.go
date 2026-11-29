@@ -1,0 +1,39 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"time"
+)
+
+const (
+	listenAddress = ":8080"
+	payloadSize   = 10 * 1024 * 1024 * 1024
+)
+
+func main() {
+	err := validatePayloadSize(payloadSize)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	mux := http.NewServeMux()
+	mux.Handle("/", payloadHandler(payloadSize))
+
+	go warmCompressedPayloads(payloadSize)
+
+	server := http.Server{
+		Addr:              listenAddress,
+		Handler:           mux,
+		ReadHeaderTimeout: 5 * time.Second,
+		WriteTimeout:      5 * time.Minute,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	log.Printf("listening on %s: %d decoded bytes per response", listenAddress, payloadSize)
+
+	err = server.ListenAndServe()
+	if err != nil {
+		log.Fatal(err)
+	}
+}
