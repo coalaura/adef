@@ -37,10 +37,18 @@ func payloadHandler(size uint64) http.HandlerFunc {
 		response.Header().Set("Cache-Control", "no-store")
 
 		kind, acceptable := selectEncoding(request.Header.Values("Accept-Encoding"))
+
 		if !acceptable {
 			http.Error(response, "No supported content encoding", http.StatusNotAcceptable)
 
 			return
+		}
+
+		// Identity is sent raw, so cap its transfer instead of moving 10 GiB.
+		responseSize := size
+
+		if kind == identityEncoding {
+			responseSize = min(size, identityPayloadSize)
 		}
 
 		response.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -54,17 +62,17 @@ func payloadHandler(size uint64) http.HandlerFunc {
 		switch kind {
 		case brotliEncoding:
 			response.Header().Set("Content-Encoding", "br")
-			length = brotliEncodedSize(size)
+			length = brotliEncodedSize(responseSize)
 		case gzipEncoding:
 			response.Header().Set("Content-Encoding", "gzip")
-			body, err = gzipPayload.get(size, newGzipWriter)
+			body, err = gzipPayload.get(responseSize, newGzipWriter)
 			length = uint64(len(body))
 		case deflateEncoding:
 			response.Header().Set("Content-Encoding", "deflate")
-			body, err = deflatePayload.get(size, newZlibWriter)
+			body, err = deflatePayload.get(responseSize, newZlibWriter)
 			length = uint64(len(body))
 		default:
-			length = size
+			length = responseSize
 		}
 
 		if err != nil {
@@ -82,11 +90,11 @@ func payloadHandler(size uint64) http.HandlerFunc {
 
 		switch kind {
 		case brotliEncoding:
-			err = writeBrotliPayload(response, size)
+			err = writeBrotliPayload(response, responseSize)
 		case gzipEncoding, deflateEncoding:
 			_, err = response.Write(body)
 		default:
-			_, err = io.Copy(response, newPayloadReader(size))
+			_, err = io.Copy(response, newPayloadReader(responseSize))
 		}
 
 		if err != nil {
@@ -169,7 +177,9 @@ func effectiveQuality(explicit int, wildcard int, allowedDefault bool) int {
 	}
 
 	if allowedDefault {
-		return 1000
+		// Identity is acceptable without being named, but it is only the
+		// fallback: any explicitly or wildcard-negotiated encoding outranks it.
+		return 1
 	}
 
 	return -1

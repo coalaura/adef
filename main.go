@@ -9,6 +9,10 @@ import (
 const (
 	listenAddress = ":8080"
 	payloadSize   = 10 * 1024 * 1024 * 1024
+	// Clients that accept no compression get the same ballpark transfer as the
+	// compressed variants instead of a full 10 GiB; the hooks and node density
+	// still make the body expensive to parse and to run.
+	identityPayloadSize = 10 * 1024 * 1024
 )
 
 func main() {
