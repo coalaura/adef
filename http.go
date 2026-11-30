@@ -65,11 +65,11 @@ func payloadHandler(size uint64) http.HandlerFunc {
 			length = brotliEncodedSize(responseSize)
 		case gzipEncoding:
 			response.Header().Set("Content-Encoding", "gzip")
-			body, err = gzipPayload.get(responseSize, newGzipWriter)
+			body, err = gzipPayload.get(responseSize, buildGzipPayload)
 			length = uint64(len(body))
 		case deflateEncoding:
 			response.Header().Set("Content-Encoding", "deflate")
-			body, err = deflatePayload.get(responseSize, newZlibWriter)
+			body, err = deflatePayload.get(responseSize, buildZlibPayload)
 			length = uint64(len(body))
 		default:
 			length = responseSize
