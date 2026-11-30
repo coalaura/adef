@@ -34,7 +34,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 
-	log.Printf("listening on %s: %d decoded bytes per response", listenAddress, payloadSize)
+	log.Printf("listening on http://localhost%s (%d decoded bytes per response)", listenAddress, payloadSize)
 
 	err = server.ListenAndServe()
 	if err != nil {
