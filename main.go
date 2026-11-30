@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	listenAddress = ":8080"
+	listenAddress = ":6967"
 	payloadSize   = 10 * 1024 * 1024 * 1024
 	// Clients that accept no compression get the same ballpark transfer as the
 	// compressed variants instead of a full 10 GiB; the hooks and node density
